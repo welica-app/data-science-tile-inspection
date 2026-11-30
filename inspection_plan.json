@@ -1,0 +1,44 @@
+{
+  "scenario": "Synthetic tile workshop. One row is one tile. Tick the extra check before the batch moves on.",
+  "decision": "Use a batch's 08:00 local snapshot to flag individual tiles for an extra inspection.",
+  "outcome": "reference_defect: 1 if the later reference inspection found a defect, otherwise 0. Every tile receives that inspection.",
+  "train": "Batches dated before 2026-03-13.",
+  "held_back": "Batches dated 2026-03-13 or later. Use them once for the final comparison.",
+  "availability": "Use only fields whose source values were logged strictly before prediction_at.",
+  "baseline": {
+    "column": "surface_score",
+    "flag_if_at_least": 65
+  },
+  "model": {
+    "type": "logistic regression",
+    "probability_at_least": 0.5,
+    "training_preparation": "Centre and scale each column using its training mean and standard deviation"
+  },
+  "feature_sets": {
+    "A": [
+      "surface_score",
+      "thickness_error_mm"
+    ],
+    "B": [
+      "surface_score",
+      "thickness_error_mm",
+      "kiln_overshoot_c",
+      "glaze_pressure_range_kpa"
+    ]
+  },
+  "groups": [
+    "matte",
+    "gloss"
+  ],
+  "score": {
+    "missed_defect_points": 5,
+    "unneeded_inspection_points": 1
+  },
+  "group_review": {
+    "metric": "Missed defects divided by actual defects within each finish group.",
+    "gap_percentage_points_at_least": 15,
+    "minimum_actual_defects_per_group": 10,
+    "action": "Flag the worse group for review when the gap reaches the threshold. A group below the minimum makes the comparison inconclusive."
+  },
+  "decision_rule": "Consider model support only if it lowers total cost versus the baseline and passes the group review. Keep the current rule and escalate for review if no configuration qualifies."
+}
